@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!-- =========================================================
+     index.html : la version TOUT-EN-UN de ma page.
+     HTML + CSS + image + JavaScript sont dans CE SEUL fichier.
+     Avantage : on peut l'envoyer ou le déplacer tout seul, rien ne se casse !
+     ========================================================= -->
+
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8">
+    <title>Bonjour Météo</title>
+
+    <!-- ===================== 1) LE CSS (la décoration) ===================== -->
+    <style>
+      /* La règle "body" s'applique à toute la page */
+      body {
+        background-color: lightyellow;   /* couleur du fond */
+        font-family: Arial, sans-serif;  /* police d'écriture */
+        text-align: center;              /* centre le texte */
+      }
+
+      /* Le grand titre */
+      h1 {
+        color: darkblue;
+        font-size: 60px;
+      }
+
+      /* Les paragraphes */
+      p {
+        color: white;
+        background-color: tomato;
+        font-size: 24px;
+        padding: 10px;
+      }
+
+      /* Le soleil (#soleil = l'élément qui a id="soleil") ET la toile de pluie */
+      #soleil, canvas {
+        display: block;                  /* chaque image sur sa propre ligne */
+        margin: 15px auto;               /* centré */
+        width: 200px;
+        height: 200px;
+        border: 5px solid darkblue;      /* bordure : épaisseur, style, couleur */
+        border-radius: 20px;             /* coins arrondis */
+        cursor: pointer;                 /* petite main : on peut cliquer ! */
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- ===================== 2) LE HTML (le contenu) ===================== -->
+    <h1>Bonjour</h1>
+
+    <p>C'est une belle journée</p>
+
+    <!-- ===================== 3) L'IMAGE (dessinée en SVG) =====================
+         Au lieu d'un fichier image à part, on DESSINE le soleil directement ici
+         avec la balise <svg> : des cercles, des traits et une courbe. -->
+    <svg id="soleil" viewBox="0 0 200 200" role="img" aria-label="Un soleil qui sourit">
+      <rect width="200" height="200" fill="skyblue"/>                 <!-- le ciel bleu -->
+      <g stroke="orange" stroke-width="8" stroke-linecap="round">    <!-- les 8 rayons -->
+        <line x1="100" y1="15"  x2="100" y2="40"/>
+        <line x1="100" y1="160" x2="100" y2="185"/>
+        <line x1="15"  y1="100" x2="40"  y2="100"/>
+        <line x1="160" y1="100" x2="185" y2="100"/>
+        <line x1="40"  y1="40"  x2="58"  y2="58"/>
+        <line x1="142" y1="142" x2="160" y2="160"/>
+        <line x1="160" y1="40"  x2="142" y2="58"/>
+        <line x1="58"  y1="142" x2="40"  y2="160"/>
+      </g>
+      <circle cx="100" cy="100" r="45" fill="gold"/>                 <!-- le soleil -->
+      <circle cx="85"  cy="92"  r="5"  fill="black"/>                <!-- œil gauche -->
+      <circle cx="115" cy="92"  r="5"  fill="black"/>                <!-- œil droit -->
+      <path d="M80 110 Q100 130 120 110" stroke="black" stroke-width="4"
+            fill="none" stroke-linecap="round"/>                     <!-- le sourire -->
+    </svg>
+
+    <!-- La toile vide sur laquelle JavaScript va dessiner la pluie -->
+    <canvas id="pluie" width="200" height="200"></canvas>
+
+    <p>Clique sur la pluie pour la rendre plus forte, et sur le soleil pour l'arrêter !</p>
+
+    <!-- ===================== 4) LE JAVASCRIPT (l'animation) ===================== -->
+    <script>
+      // On récupère la toile et son "pinceau"
+      const toile = document.getElementById("pluie");
+      const pinceau = toile.getContext("2d");
+
+      // La liste des gouttes : chaque goutte a une position (x, y) et une vitesse
+      const gouttes = [];
+
+      function ajouterGoutte() {
+        gouttes.push({
+          x: Math.random() * 200,
+          y: Math.random() * 200,
+          vitesse: 2 + Math.random() * 3
+        });
+      }
+
+      // On commence avec 40 gouttes
+      for (let i = 0; i < 40; i++) {
+        ajouterGoutte();
+      }
+
+      // Dessine le nuage (3 ronds blancs)
+      function dessinerNuage() {
+        pinceau.fillStyle = "white";
+        pinceau.beginPath();
+        pinceau.arc(70, 55, 30, 0, Math.PI * 2);
+        pinceau.arc(105, 45, 35, 0, Math.PI * 2);
+        pinceau.arc(140, 60, 28, 0, Math.PI * 2);
+        pinceau.fill();
+      }
+
+      // Dessine UNE image de l'animation, puis recommence
+      function dessiner() {
+        pinceau.fillStyle = "slategray";        // le ciel gris efface l'image d'avant
+        pinceau.fillRect(0, 0, 200, 200);
+
+        pinceau.strokeStyle = "lightblue";
+        pinceau.lineWidth = 2;
+        for (const goutte of gouttes) {
+          pinceau.beginPath();
+          pinceau.moveTo(goutte.x, goutte.y);
+          pinceau.lineTo(goutte.x, goutte.y + 10);
+          pinceau.stroke();
+
+          goutte.y = goutte.y + goutte.vitesse; // la goutte descend
+
+          if (goutte.y > 200) {                 // sortie en bas ? elle repart sous le nuage
+            goutte.y = 60;
+            goutte.x = 40 + Math.random() * 130;
+          }
+        }
+
+        dessinerNuage();
+        requestAnimationFrame(dessiner);        // environ 60 fois par seconde !
+      }
+
+      // Clic sur la pluie : 30 gouttes en plus
+      toile.addEventListener("click", function () {
+        for (let i = 0; i < 30; i++) {
+          ajouterGoutte();
+        }
+      });
+
+      // Clic sur le soleil : plus de pluie
+      document.getElementById("soleil").addEventListener("click", function () {
+        gouttes.length = 0;
+      });
+
+      // On lance l'animation
+      dessiner();
+    </script>
+  </body>
+</html>
